@@ -210,6 +210,19 @@ main {
     padding: 10px 13px;
   }
 }
+  #listinoBox {
+  text-align: center;
+  margin: 15px 0;
+}
+
+#listinoBox img {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 8px;
+}
 </style>
 </head>
 
@@ -233,6 +246,9 @@ background: white; font-size: 18px; color: #333;">
 </button>
 
 <div id="path"></div>
+  <div id="listinoBox" hidden>
+  <img id="listinoImg" alt="Listino prezzi">
+</div>
 
 <input
   id="search"
@@ -327,6 +343,8 @@ let lastFocused = null;
 /* CARICAMENTO CARTELLE */
 
 async function loadFolder() {
+  document.getElementById('listinoBox').hidden = true;
+document.getElementById('listinoImg').removeAttribute('src');
 
   loadedPath = '';
 
@@ -399,6 +417,8 @@ async function loadFolder() {
 
     });
 
+        mostraListino();
+
     render();
 
     loadedPath = stack.map(f => f.id).join(',');
@@ -439,7 +459,52 @@ function openFolder(folder) {
   loadFolder();
 
 }
+function mostraListino() {
 
+  const box = document.getElementById('listinoBox');
+  const img = document.getElementById('listinoImg');
+
+  box.hidden = true;
+  img.removeAttribute('src');
+
+  const listino = items.find(file =>
+    file.name.toLowerCase() === 'listino.jpg' &&
+    file.mimeType === 'image/jpeg'
+  );
+
+  if (!listino) return;
+
+  items = items.filter(file =>
+    file.id !== listino.id
+  );
+
+  const folder = stack[stack.length - 1];
+  const url = new URL(WORKER_URL);
+
+  url.searchParams.set('folder', folder.id);
+
+  url.searchParams.set(
+    'path',
+    stack.map(f => f.id).join(',')
+  );
+
+  url.searchParams.set('listino', listino.id);
+
+  const request = requestId;
+
+  img.onload = () => {
+    if (request === requestId) {
+      box.hidden = false;
+    }
+  };
+
+  img.onerror = () => {
+    box.hidden = true;
+  };
+
+  img.src = url.toString();
+
+}
 function isMedia(file) {
 
   return file.mimeType.startsWith('image/') ||
